@@ -44,14 +44,11 @@ JSON Protocol
   - `move`: `{ "command":"move", "gameID":"HashID", "from":"e2", "to":"e3" }`
   - `turn`: `{ "command":"turn", "gameID":"HashID", "delta":int }` (positive forward, negative backward; in play only allow odd deltas that keep side-to-move consistent).
   - `display`: `{ "command":"display", "gameID":"HashID" }`
-  - `resign`: `{ "command":"resign", "gameID":"HashID" }`
-  - `draw_offer`: `{ "command":"draw_offer", "gameID":"HashID" }`
 - Output events:
-  - `gameID`: `{ "type":"gameID", "gameID":"HashID", "mode":"play|recall" }`
-  - `board`: `{ "type":"board", "gameID":"HashID", "boardID":"HashID", "mode":"play|recall|red_win|black_win|draw", "sideToMove":"red|black", "turn":int, "pieces":[{"piece":"general","group":"red","id":1,"coord":"e1"}, ...], "legalMoves": [ {"from":"e2","to":"e3"} ], "message": "optional status text" }`
-    - `legalMoves` may be omitted for performance.
+  - `board`: `{ "type":"board", "gameID":"HashID", "boardID":"HashID", "mode":"play|recall|red_win|black_win|draw", "sideToMove":"red|black", "turn":int, "pieces":[{"piece":"general","group":"red","id":1,"coord":"e1"}, ...], "message": "optional status text" }`
   - `exception`: `{ "type":"exception", "gameID":"HashID", "context":"string", "mode":"interrupt" }`
-  - `info`: `{ "type":"info", "gameID":"HashID", "message":"string" }`
+  - `info`: `{ "type":"info", "gameID":"HashID", "message":"string" "mode":"keep in current state" }` (non-critical status/progress messages; no state change)
+  - `gameID`: `{ "type":"gameID", "gameID":"HashID", "mode":"play|recall" }`
 - Routing: responses go to the same channel as the request (stdin->stdout; pipe->pipe).
 
 Rules and Validation
@@ -60,7 +57,7 @@ Rules and Validation
 - Check/checkmate detection: after each legal move, determine if opposing side has any legal replies; if none and in check -> win, if none and not in check -> draw/stalemate.
 - Repetition/draws: track positions; apply Xiangqi repetition rules (threefold/fivefold) as policy; at minimum, detect perpetual check and allow draw.
 - Turn order: enforce `sideToMove`; `allowTurnBack` controls whether `turn` commands can go backward during play.
-- Victory: capturing the opposing general or checkmate; resign; accepted draw.
+- Victory: capturing the opposing general or checkmate; accepted draw.
 - Input validation: reject malformed JSON, unknown commands, out-of-turn moves, and out-of-bounds turns with `exception`.
 
 History Storage
@@ -91,4 +88,4 @@ Operational Notes
 MVP Cut
 -------
 - Required to start coding: `set`, `move`, `display`, `turn` (with back only if `allowTurnBack`), `board` output with `sideToMove`/`turn`/`mode`, repetition as simple threefold detection, history writing/reading, basic checkmate detection.
-- Defer: `draw_offer`, advanced repetition policy tuning, time controls.
+- Defer: advanced repetition policy tuning, time controls.
